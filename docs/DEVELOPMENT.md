@@ -49,11 +49,11 @@ The app binary (`StatsControl.app/Contents/MacOS/StatsControl`) understands a fe
   and `frames.json` with durations, captions and pointer positions. The values are scripted, while threshold, hysteresis,
   column choice and easing are the app's own. `scripts/compose.swift --frames` places each frame in a menu bar and
   `scripts/screenshots.sh` joins them into `docs/images/compact.gif`.
-- `--update <version>` (with `--snapshot`) pretends a newer release exists, so the update notice is rendered.
+- `--update <version>` (with `--snapshot`) pretends a newer release exists, so the update notice is rendered, with `--installing` or `--install-failed` in that state.
 - `--selftest <file.json>` measures, groups processes and quits a test process it started itself, then writes the
   result as JSON.
 - `--check-update <file.json>` asks GitHub once for the latest release, exactly like the update check, and writes the
-  result as JSON (current and latest version, whether the notice would show). Manual test only, never part of `check.sh`.
+  result as JSON (current and latest version, whether the notice would show and could be installed). Manual test only, never part of `check.sh`.
 
 ## Signing
 
@@ -74,7 +74,8 @@ Every published release reaches users who switched on **Check for Updates** with
   (`releases/latest` skips them). Use `gh release create … --prerelease` for a build someone should try first.
 - Bundle small changes; documentation, images and scripts alone don't need a release.
 - Tag every release `v<version>` with a plain numeric version (`1.10.0` is newer than `1.9.3`).
-- Never publish a release just to test the notice: build a zip with a lower version locally and run it with `--check-update`.
+- Never publish a release just to test updates: install a build with a lower version and start it with `--install-update`.
+  It starts normally and then does what a click on **Install** does with the latest published release.
 
 1. Raise `MARKETING_VERSION` in `project.yml`.
 2. `./scripts/check.sh` must be green; refresh the README images with `./scripts/screenshots.sh` if the UI changed.
@@ -107,13 +108,20 @@ interfaces most likely to change.
   grows), because every structural change makes macOS reset the mouse pointer. Text animations that change size are
   avoided too, since CoreGraphics caches every intermediate glyph bitmap.
 - **Update check** (`App/UpdateCheck.swift`, off by default): at most once a day (on launch, when the menu opens, after
-  waking; no timer) a single `GET https://api.github.com/repos/ape97/StatsControl/releases/latest`. Only `tag_name` and
-  `html_url` are read; a newer version shows a notice in the menu whose **Download** opens the release page. Nothing is
-  downloaded or installed by the app.
+  waking; no timer) a single `GET https://api.github.com/repos/ape97/StatsControl/releases/latest`. A newer version
+  shows a notice in the menu. Nothing is downloaded or installed until the user presses **Install**.
+- **Update installer** (`App/UpdateInstaller.swift`): downloads `<App>-<version>.zip` of that release, compares its SHA-256
+  with the `digest` GitHub reports, checks bundle id, version, macOS requirement and code signature, swaps the bundles
+  (the old app goes back if that fails) and restarts the app. The builds are ad-hoc signed, so the origin is vouched for
+  by HTTPS and this GitHub repository, not by a developer certificate. The zip name and the tag `v<version>` must stay as
+  `scripts/release.sh` makes them, otherwise **Install** finds no download.
 - `MenuBarExtra` with `.window` style clips multi-line text unless it uses `.fixedSize(horizontal: false, vertical: true)`;
   snapshots don't show this, so check the real menu after layout changes.
 
 ## Contributing
+
+Merged pull requests keep their commits and author (merge commit or squash on GitHub, never copied over by hand), so
+everyone who contributed appears under Contributors. The release notes thank them by name.
 
 Keep changes small and focused, run `./scripts/check.sh` before opening a pull request, and describe what you tested.
 Settings get a short explanation below them (`SettingNote` in `UI/DesignKit.swift`).

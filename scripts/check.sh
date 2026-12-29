@@ -18,7 +18,7 @@ warn=$(grep -E "warning:" build/log.txt | grep -v appintents | sort -u)
 
 APP="$PWD/build/Build/Products/Release/StatsControl.app"
 BIN="$APP/Contents/MacOS/StatsControl"
-for v in "cpu:--tab cpu" "gpu:--tab gpu" "memory:--tab memory" "settings:--settings" "confirm:--tab cpu --armed" "compact:--settings --compact memory"; do
+for v in "cpu:--tab cpu" "gpu:--tab gpu" "memory:--tab memory" "settings:--settings" "confirm:--tab cpu --armed" "compact:--settings --compact memory" "update:--demo --update 99.0.0" "update-installing:--demo --update 99.0.0 --installing" "update-failed:--demo --update 99.0.0 --install-failed"; do
   name=${v%%:*}; args=(${=v#*:})
   "$BIN" --snapshot $OUT/$name $args >/dev/null 2>&1
   [[ -s $OUT/$name-light.png && -s $OUT/$name-dark.png ]] || fail "Snapshot $name"
